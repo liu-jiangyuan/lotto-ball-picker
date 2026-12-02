@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="ballGrad" cx="32%" cy="28%" r="70%">
+      <stop offset="0%" stop-color="#FFD15C"/>
+      <stop offset="46%" stop-color="#FB8A16"/>
+      <stop offset="86%" stop-color="#DC580B"/>
+      <stop offset="100%" stop-color="#B43E08"/>
+    </radialGradient>
+    <radialGradient id="glareGrad" cx="34%" cy="26%" r="36%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.62"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="ballClip">
+      <circle cx="128" cy="124" r="112"/>
+    </clipPath>
+  </defs>
+
+  <!-- 底部接触阴影 -->
+  <ellipse cx="128" cy="232" rx="82" ry="12" fill="#080C18" opacity="0.28"/>
+
+  <!-- 3D 三星乒乓球主体 -->
+  <g clip-path="url(#ballClip)">
+    <circle cx="128" cy="124" r="112" fill="url(#ballGrad)"/>
+
+    <!-- 乒乓球赤道压合中缝 -->
+    <path d="M 8 112 Q 124 166 248 138" fill="none" stroke="#9A3412" stroke-width="3.2" opacity="0.38"/>
+    <path d="M 8 115 Q 124 169 248 141" fill="none" stroke="#FFF7ED" stroke-width="3.6" opacity="0.72"/>
+
+    <!-- 摇奖号码白色圆肚标（微倾 -9 度） -->
+    <g transform="translate(136, 121) rotate(-9)">
+      <circle cx="0" cy="0" r="59" fill="#FAFBFD"/>
+      <circle cx="0" cy="0" r="52" fill="none" stroke="#2563EB" stroke-width="3.8"/>
+
+      <!-- 三星乒乓球标志 ★★★ -->
+      <g fill="#E11D48">
+        <polygon transform="translate(-16,-27) scale(0.55)" points="0,-10 2.9,-3.2 10,-2.4 4.6,2.4 6.2,9.5 0,5.8 -6.2,9.5 -4.6,2.4 -10,-2.4 -2.9,-3.2"/>
+        <polygon transform="translate(0,-30) scale(0.64)" points="0,-10 2.9,-3.2 10,-2.4 4.6,2.4 6.2,9.5 0,5.8 -6.2,9.5 -4.6,2.4 -10,-2.4 -2.9,-3.2"/>
+        <polygon transform="translate(16,-27) scale(0.55)" points="0,-10 2.9,-3.2 10,-2.4 4.6,2.4 6.2,9.5 0,5.8 -6.2,9.5 -4.6,2.4 -10,-2.4 -2.9,-3.2"/>
+      </g>
+
+      <!-- 双位摇奖号码 08 + 底部防混淆横线 -->
+      <text x="0" y="18" text-anchor="middle" font-family="Segoe UI, Arial Black, sans-serif" font-size="50" font-weight="900" fill="#0F172A" letter-spacing="-1">08</text>
+      <rect x="-20" y="26" width="40" height="5.5" rx="2.75" fill="#2563EB"/>
+    </g>
+
+    <!-- 柔光箱高光反射 -->
+    <circle cx="128" cy="124" r="112" fill="url(#glareGrad)"/>
+  </g>
+</svg>

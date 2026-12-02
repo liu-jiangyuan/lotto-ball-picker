@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod icon;
 mod lottery;
 
 use dioxus::desktop::{tao::dpi::LogicalSize, Config, WindowBuilder};
@@ -10,6 +11,7 @@ use lottery::{
 use std::time::Duration;
 
 const STYLES_CSS: &str = include_str!("styles.css");
+const APP_ICON_SVG: &str = include_str!("../assets/icon.svg");
 
 fn main() {
     LaunchBuilder::new()
@@ -17,6 +19,7 @@ fn main() {
             Config::new().with_window(
                 WindowBuilder::new()
                     .with_title("体彩风动乒乓球选号机 · 大乐透 & 七星彩（一次性无痕版）")
+                    .with_window_icon(icon::build_window_icon())
                     .with_inner_size(LogicalSize::new(1200.0, 800.0))
                     .with_min_inner_size(LogicalSize::new(980.0, 680.0))
                     .with_resizable(true)
@@ -411,8 +414,9 @@ fn App() -> Element {
             // ==================== 顶部导航控制栏 ====================
             header { class: "top-bar",
                 div { class: "brand-group",
-                    div { class: "brand-logo",
-                        div { class: "brand-logo-inner", "彩" }
+                    div {
+                        class: "brand-logo-svg",
+                        dangerous_inner_html: "{APP_ICON_SVG}",
                     }
                     div { class: "brand-titles",
                         div { class: "brand-title", "体彩乒乓球风动选号机" }

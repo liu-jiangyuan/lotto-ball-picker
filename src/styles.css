@@ -44,31 +44,20 @@ html, body {
     gap: 12px;
 }
 
-.brand-logo {
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 30% 28%, #fde047 0%, #f59e0b 52%, #b45309 100%);
+.brand-logo-svg {
+    width: 40px;
+    height: 40px;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4), inset 0 2px 4px rgba(255, 255, 255, 0.65);
-    font-weight: 900;
-    color: #0f172a;
-    font-size: 15px;
+    flex-shrink: 0;
+    filter: drop-shadow(0 3px 8px rgba(249, 115, 22, 0.35));
 }
 
-.brand-logo-inner {
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.94);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 12px;
-    font-weight: 900;
-    color: #0f172a;
+.brand-logo-svg svg {
+    width: 100%;
+    height: 100%;
+    display: block;
 }
 
 .brand-titles {
