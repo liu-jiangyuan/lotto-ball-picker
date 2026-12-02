@@ -1,19 +1,9 @@
-name: Build Desktop Binaries
+name: Release Desktop Binaries
 
 on:
   push:
-    branches:
-      - dev
-      - main
-      - master
     tags:
-      - "v*"
-  pull_request:
-    branches:
-      - dev
-      - main
-      - master
-  workflow_dispatch:
+      - "*"
 
 permissions:
   contents: write
@@ -23,43 +13,26 @@ env:
 
 jobs:
   prepare-release:
-    name: Prepare Release Slot
-    if: github.event_name != 'pull_request'
+    name: Create GitHub Release (${{ github.ref_name }})
     runs-on: ubuntu-latest
-    outputs:
-      tag_name: ${{ steps.meta.outputs.tag_name }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Ensure GitHub Release exists
-        id: meta
+      - name: Create or update Release for tag
         run: |
-          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
-            TAG_NAME="${GITHUB_REF#refs/tags/}"
-            TITLE="Release ${TAG_NAME}"
-          else
-            TAG_NAME="latest"
-            TITLE="Latest Build (${GITHUB_SHA::7})"
-            git tag -f latest "${GITHUB_SHA}"
-            git push origin refs/tags/latest --force
-          fi
-
-          echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
-          NOTES="自动构建单文件桌面程序（提交 ${GITHUB_SHA::7}），直接点击下方对应系统文件即可下载裸单文件（无 zip 压缩包）。"
-
-          if gh release view "${TAG_NAME}" >/dev/null 2>&1; then
-            gh release edit "${TAG_NAME}" --title "${TITLE}" --notes "${NOTES}"
-          else
-            gh release create "${TAG_NAME}" --title "${TITLE}" --notes "${NOTES}"
+          TAG_NAME="${GITHUB_REF_NAME}"
+          if ! gh release view "${TAG_NAME}" >/dev/null 2>&1; then
+            gh release create "${TAG_NAME}" \
+              --title "${TAG_NAME}" \
+              --generate-notes
           fi
 
   build:
     name: Build (${{ matrix.os_label }})
     needs: [prepare-release]
-    if: always() && (needs.prepare-release.result == 'success' || needs.prepare-release.result == 'skipped')
     runs-on: ${{ matrix.runner }}
     defaults:
       run:
@@ -119,15 +92,14 @@ jobs:
           fi
           cp "${{ matrix.src_bin }}" "${{ matrix.out_file }}"
 
-      - name: Upload raw single file directly to Release (no zip artifact)
-        if: github.event_name != 'pull_request'
+      - name: Upload single file to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG_NAME: ${{ needs.prepare-release.outputs.tag_name }}
         run: |
+          TAG_NAME="${GITHUB_REF_NAME}"
           gh release upload "${TAG_NAME}" "${{ matrix.out_file }}" --clobber
           DOWNLOAD_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG_NAME}/${{ matrix.out_file }}"
           {
             echo "### 单文件直链下载 (${{ matrix.os_label }})"
-            echo "- 点击直接下载裸程序（非 zip）：**[${{ matrix.out_file }}](${DOWNLOAD_URL})**"
+            echo "- **[${{ matrix.out_file }}](${DOWNLOAD_URL})**"
           } >> "$GITHUB_STEP_SUMMARY"
