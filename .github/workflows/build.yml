@@ -78,34 +78,62 @@ jobs:
           strip target/release/lotto-ball-picker
           chmod +x target/release/lotto-ball-picker
 
-      - name: Upload executable artifact
+      - name: Upload intermediate binary for release job
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact_name }}
           path: ${{ matrix.bin_path }}
+          compression-level: 0
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
 
   release:
-    name: Publish GitHub Release
+    name: Publish Single-File Release
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - name: Download all artifacts
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download built binaries
         uses: actions/download-artifact@v4
         with:
           path: dist
 
-      - name: Package release archives
+      - name: Prepare single-file executables
         run: |
-          mkdir -p release_assets
-          cp dist/lotto-ball-picker-windows-x86_64/lotto-ball-picker.exe release_assets/lotto-ball-picker-windows-x86_64.exe
-          chmod +x dist/lotto-ball-picker-linux-x86_64/lotto-ball-picker
-          tar -czf release_assets/lotto-ball-picker-linux-x86_64.tar.gz -C dist/lotto-ball-picker-linux-x86_64 lotto-ball-picker
+          mkdir -p release_files
+          cp dist/lotto-ball-picker-windows-x86_64/lotto-ball-picker.exe release_files/lotto-ball-picker-windows-x86_64.exe
+          cp dist/lotto-ball-picker-linux-x86_64/lotto-ball-picker release_files/lotto-ball-picker-linux-x86_64
+          chmod +x release_files/lotto-ball-picker-linux-x86_64
 
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: release_assets/*
-          generate_release_notes: true
+      - name: Publish raw single files to GitHub Releases
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            TAG_NAME="${GITHUB_REF#refs/tags/}"
+            TITLE="Release ${TAG_NAME}"
+          else
+            TAG_NAME="latest"
+            TITLE="Latest Build (${GITHUB_SHA::7})"
+            git tag -f latest "${GITHUB_SHA}"
+            git push origin refs/tags/latest --force
+          fi
+
+          NOTES="自动构建单文件桌面程序（提交 ${GITHUB_SHA::7}），直接点击下方文件即可下载单文件可执行程序（无需解压 zip）。"
+
+          if gh release view "${TAG_NAME}" >/dev/null 2>&1; then
+            gh release edit "${TAG_NAME}" --title "${TITLE}" --notes "${NOTES}"
+            gh release upload "${TAG_NAME}" \
+              release_files/lotto-ball-picker-windows-x86_64.exe \
+              release_files/lotto-ball-picker-linux-x86_64 \
+              --clobber
+          else
+            gh release create "${TAG_NAME}" \
+              release_files/lotto-ball-picker-windows-x86_64.exe \
+              release_files/lotto-ball-picker-linux-x86_64 \
+              --title "${TITLE}" \
+              --notes "${NOTES}"
+          fi
