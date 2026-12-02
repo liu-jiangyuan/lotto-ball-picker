@@ -22,21 +22,60 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  prepare-release:
+    name: Prepare Release Slot
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      tag_name: ${{ steps.meta.outputs.tag_name }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ensure GitHub Release exists
+        id: meta
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            TAG_NAME="${GITHUB_REF#refs/tags/}"
+            TITLE="Release ${TAG_NAME}"
+          else
+            TAG_NAME="latest"
+            TITLE="Latest Build (${GITHUB_SHA::7})"
+            git tag -f latest "${GITHUB_SHA}"
+            git push origin refs/tags/latest --force
+          fi
+
+          echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
+          NOTES="自动构建单文件桌面程序（提交 ${GITHUB_SHA::7}），直接点击下方对应系统文件即可下载裸单文件（无 zip 压缩包）。"
+
+          if gh release view "${TAG_NAME}" >/dev/null 2>&1; then
+            gh release edit "${TAG_NAME}" --title "${TITLE}" --notes "${NOTES}"
+          else
+            gh release create "${TAG_NAME}" --title "${TITLE}" --notes "${NOTES}"
+          fi
+
   build:
     name: Build (${{ matrix.os_label }})
+    needs: [prepare-release]
+    if: always() && (needs.prepare-release.result == 'success' || needs.prepare-release.result == 'skipped')
     runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
     strategy:
       fail-fast: false
       matrix:
         include:
           - os_label: windows-x86_64
             runner: windows-latest
-            artifact_name: lotto-ball-picker-windows-x86_64
-            bin_path: target/release/lotto-ball-picker.exe
+            src_bin: target/release/lotto-ball-picker.exe
+            out_file: lotto-ball-picker-windows-x86_64.exe
           - os_label: linux-x86_64
             runner: ubuntu-latest
-            artifact_name: lotto-ball-picker-linux-x86_64
-            bin_path: target/release/lotto-ball-picker
+            src_bin: target/release/lotto-ball-picker
+            out_file: lotto-ball-picker-linux-x86_64
 
     steps:
       - name: Checkout repository
@@ -72,68 +111,23 @@ jobs:
       - name: Build release executable
         run: cargo build --release
 
-      - name: Strip Linux binary symbols
-        if: runner.os == 'Linux'
+      - name: Prepare single executable file
         run: |
-          strip target/release/lotto-ball-picker
-          chmod +x target/release/lotto-ball-picker
-
-      - name: Upload intermediate binary for release job
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.artifact_name }}
-          path: ${{ matrix.bin_path }}
-          compression-level: 0
-          if-no-files-found: error
-          retention-days: 7
-
-  release:
-    name: Publish Single-File Release
-    needs: build
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Download built binaries
-        uses: actions/download-artifact@v4
-        with:
-          path: dist
-
-      - name: Prepare single-file executables
-        run: |
-          mkdir -p release_files
-          cp dist/lotto-ball-picker-windows-x86_64/lotto-ball-picker.exe release_files/lotto-ball-picker-windows-x86_64.exe
-          cp dist/lotto-ball-picker-linux-x86_64/lotto-ball-picker release_files/lotto-ball-picker-linux-x86_64
-          chmod +x release_files/lotto-ball-picker-linux-x86_64
-
-      - name: Publish raw single files to GitHub Releases
-        run: |
-          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
-            TAG_NAME="${GITHUB_REF#refs/tags/}"
-            TITLE="Release ${TAG_NAME}"
-          else
-            TAG_NAME="latest"
-            TITLE="Latest Build (${GITHUB_SHA::7})"
-            git tag -f latest "${GITHUB_SHA}"
-            git push origin refs/tags/latest --force
+          if [[ "${RUNNER_OS}" == "Linux" ]]; then
+            strip "${{ matrix.src_bin }}"
+            chmod +x "${{ matrix.src_bin }}"
           fi
+          cp "${{ matrix.src_bin }}" "${{ matrix.out_file }}"
 
-          NOTES="自动构建单文件桌面程序（提交 ${GITHUB_SHA::7}），直接点击下方文件即可下载单文件可执行程序（无需解压 zip）。"
-
-          if gh release view "${TAG_NAME}" >/dev/null 2>&1; then
-            gh release edit "${TAG_NAME}" --title "${TITLE}" --notes "${NOTES}"
-            gh release upload "${TAG_NAME}" \
-              release_files/lotto-ball-picker-windows-x86_64.exe \
-              release_files/lotto-ball-picker-linux-x86_64 \
-              --clobber
-          else
-            gh release create "${TAG_NAME}" \
-              release_files/lotto-ball-picker-windows-x86_64.exe \
-              release_files/lotto-ball-picker-linux-x86_64 \
-              --title "${TITLE}" \
-              --notes "${NOTES}"
-          fi
+      - name: Upload raw single file directly to Release (no zip artifact)
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ needs.prepare-release.outputs.tag_name }}
+        run: |
+          gh release upload "${TAG_NAME}" "${{ matrix.out_file }}" --clobber
+          DOWNLOAD_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG_NAME}/${{ matrix.out_file }}"
+          {
+            echo "### 单文件直链下载 (${{ matrix.os_label }})"
+            echo "- 点击直接下载裸程序（非 zip）：**[${{ matrix.out_file }}](${DOWNLOAD_URL})**"
+          } >> "$GITHUB_STEP_SUMMARY"
