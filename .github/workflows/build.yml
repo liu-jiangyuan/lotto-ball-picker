@@ -61,7 +61,7 @@ jobs:
             libwayland-dev
 
       - name: Install Rust stable toolchain
-        uses: dtolnay/rust-action@stable
+        uses: dtolnay/rust-toolchain@stable
 
       - name: Cache Cargo registry and build artifacts
         uses: Swatinem/rust-cache@v2
