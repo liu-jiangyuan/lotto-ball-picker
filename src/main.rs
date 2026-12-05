@@ -16,14 +16,16 @@ const APP_ICON_SVG: &str = include_str!("../assets/icon.svg");
 fn main() {
     LaunchBuilder::new()
         .with_cfg(desktop! {
-            Config::new().with_window(
-                WindowBuilder::new()
-                    .with_title("体彩风动乒乓球选号机 · 大乐透 & 七星彩（一次性无痕版）")
-                    .with_window_icon(icon::build_window_icon())
-                    .with_inner_size(LogicalSize::new(1200.0, 800.0))
-                    .with_min_inner_size(LogicalSize::new(980.0, 680.0))
-                    .with_resizable(true)
-            )
+            Config::new()
+                .with_menu(None)
+                .with_window(
+                    WindowBuilder::new()
+                        .with_title("体彩风动乒乓球选号机 · 大乐透 & 七星彩（一次性无痕版）")
+                        .with_window_icon(icon::build_window_icon())
+                        .with_inner_size(LogicalSize::new(1200.0, 800.0))
+                        .with_min_inner_size(LogicalSize::new(980.0, 680.0))
+                        .with_resizable(true)
+                )
         })
         .launch(App);
 }
